@@ -85,10 +85,10 @@ def analyze_rq4_micro_momentum(point_df: pd.DataFrame,
         lls = log_loss(y, ps)
 
         stat, p = lr_stat_from_log_losses(len(y), lla, lls, df_diff=2)
-        print(f"📈 LR test (additive vs super-additive): stat={stat:.3f}, p={p:.6f}")
+        print(f"📈 LR test (additive vs super-additive): stat={stat:.2f}, p={p:.2f}")
         print("Coefficients (super-additive):")
         for k, v in meta_s['coef'].items():
-            print(f"   {k:20s}: {v:+.5f}")
+            print(f"   {k:20s}: {v:+.2f}")
 
     # Runs test at set level (diagnostic of streakiness)
     with Timer("Runs test by set (diagnostics)"):
@@ -99,7 +99,7 @@ def analyze_rq4_micro_momentum(point_df: pd.DataFrame,
             if np.isfinite(z):
                 z_vals.append(z); p_vals.append(p_run)
         runs_reject_rate = float(np.mean(np.array(p_vals) < alpha))
-        print(f"Runs-test reject rate (α={alpha}): {runs_reject_rate:.3f}")
+        print(f"Runs-test reject rate (α={alpha:.2f}): {runs_reject_rate:.2f}")
 
     # SPRT detection of “hot run” (example: p0=0.5, p1=0.6)
     with Timer("SPRT hot-run detection (p0=0.5, p1=0.6)"):
@@ -111,7 +111,7 @@ def analyze_rq4_micro_momentum(point_df: pd.DataFrame,
             if t_star is not None:
                 det_times.append(t_star+1)  # convert to 1-based count
         if det_times:
-            print(f"Median detection points among detected sets: {np.median(det_times):.1f}")
+            print(f"Median detection points among detected sets: {np.median(det_times):.2f}")
         else:
             print("No SPRT detections found under current thresholds.")
 
@@ -178,11 +178,11 @@ def _export_rq4_report(out_dir: Path, res: dict, coefs: dict):
         f.write("="*100 + "\n")
         f.write("RQ4: MICRO-MOMENTUM STREAKS SUPER-ADDITIVITY - DETAILED REPORT\n")
         f.write("="*100 + "\n\n")
-        f.write(f"LR(additive vs super-additive): stat={res['lr_stat']:.3f}  p={res['lr_p']:.6f}\n")
-        f.write(f"Runs-test reject rate (α):      {res['runs_reject_rate']:.3f}\n\n")
+        f.write(f"LR(additive vs super-additive): stat={res['lr_stat']:.2f}  p={res['lr_p']:.2f}\n")
+        f.write(f"Runs-test reject rate (α):      {res['runs_reject_rate']:.2f}\n\n")
         f.write("Super-additive model coefficients:\n")
         for k, v in coefs.items():
-            f.write(f"  {k}: {v:+.6f}\n")
+            f.write(f"  {k}: {v:+.2f}\n")
         f.write("\nOVERALL: " + ("REJECT H0" if res['super_additive'] else "FAIL TO REJECT H0") + "\n")
     print(f"   ✅ Report exported: {out}")
 
@@ -322,9 +322,9 @@ def _export_rq5_report(out_dir: Path, res: dict):
         f.write("RQ5: PLAYER HETEROGENEITY IN DOMINANCE PERSISTENCE - DETAILED REPORT\n")
         f.write("="*100 + "\n\n")
         f.write(f"Players evaluated: {res['players']}\n")
-        f.write(f"Global mean persistence μ̂: {res['mu_hat']:+.4f}\n")
-        f.write(f"Between-player variance τ²: {res['tau2']:.6f}\n")
-        f.write(f"Bootstrap p(τ²≤0): {res['p_tau']:.6f}\n")
+        f.write(f"Global mean persistence μ̂: {res['mu_hat']:+.2f}\n")
+        f.write(f"Between-player variance τ²: {res['tau2']:.2f}\n")
+        f.write(f"Bootstrap p(τ²≤0): {res['p_tau']:.2f}\n")
         f.write("OVERALL: " + ("REJECT H0 (heterogeneity present)" if res['heterogeneity_significant'] else "FAIL TO REJECT H0") + "\n")
     print(f"   ✅ Report exported: {out}")
 
@@ -390,11 +390,14 @@ def analyze_rq6_detection_time(point_df: pd.DataFrame,
     p0 = clf0.predict_proba(X0)[:,1]
     ll0 = log_loss(y, p0)
     stat, p = lr_stat_from_log_losses(len(y), ll0, ll, df_diff=2)
-    print(f"📈 LR(skill vs detection-augmented): stat={stat:.3f}, p={p:.6f}")
+    print(f"📈 LR(skill vs detection-augmented): stat={stat:.2f}, p={p:.2f}")
 
     # Detection time distribution
     med_t = float(m['earliest_t_star'].median()) if m['earliest_t_star'].notna().any() else float('nan')
-    print(f"Median earliest detection time (points since set start): {med_t if np.isfinite(med_t) else 'n/a'}")
+    print(
+        "Median earliest detection time (points since set start): "
+        + (f"{med_t:.2f}" if np.isfinite(med_t) else "n/a")
+    )
 
     # Visualization
     _viz_rq6(m, out_dir, dpi)
@@ -439,8 +442,8 @@ def _export_rq6_report(out_dir: Path, res: dict):
         f.write("="*100 + "\n")
         f.write("RQ6: EARLIEST FORECASTABLE HORIZON - DETAILED REPORT\n")
         f.write("="*100 + "\n\n")
-        f.write(f"LR(skill vs detection-augmented): stat={res['lr_stat']:.3f}  p={res['lr_p']:.6f}\n")
-        f.write(f"Median earliest t*: {res['median_t_star']}\n")
+        f.write(f"LR(skill vs detection-augmented): stat={res['lr_stat']:.2f}  p={res['lr_p']:.2f}\n")
+        f.write(f"Median earliest t*: {res['median_t_star']:.2f}\n")
         f.write(f"Matches with detection: {res['n_with_detection']}\n")
         f.write("OVERALL: " + ("REJECT H0" if res['lr_p']<0.01 else "FAIL TO REJECT H0") + "\n")
     print(f"   ✅ Report exported: {out}")

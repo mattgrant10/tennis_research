@@ -10,7 +10,7 @@ import csv
 import os
 import re
 import unicodedata
-from .utils import Timer, log_message
+from .utils import Timer, log_message, df_to_decimal_str
 
 APOSTROPHE_VARIANTS = ["'", "’", "ʼ"]
 
@@ -299,13 +299,13 @@ def compute_match_statistics(df: pd.DataFrame) -> pd.DataFrame:
         match_stats['skill_difference'] = match_stats['p1_overall_point_pct'] - 0.5
 
         print("\n[Preview] Match stats head:")
-        print(match_stats.head(5).to_string(index=False))
+        print(df_to_decimal_str(match_stats.head(5)).to_string(index=False))
         print("\n[Summary] Blowout rate and deuce freq:")
         print(pd.DataFrame({
             "blowout_rate": [match_stats['blowout_occurred'].mean()],
             "mean_deuce_freq": [match_stats['deuce_frequency'].mean()],
             "median_deuce_freq": [match_stats['deuce_frequency'].median()]
-        }).round(4).to_string(index=False))
+        }).round(2).to_string(index=False))
 
     return match_stats
 
@@ -349,9 +349,9 @@ def compute_early_signals(df: pd.DataFrame) -> pd.DataFrame:
 
     print(f"   [Diag] Matches with ≥1 early break (proxy): {(out['early_break_points'] > 0).sum():,} / {len(out):,}")
     print("   [Preview] Early-signal head:")
-    print(out.head(5).to_string(index=False))
+    print(df_to_decimal_str(out.head(5)).to_string(index=False))
     print("   [Summary] Non-null coverage per column:")
-    print(out.notna().mean().round(3).to_string())
+    print(out.notna().mean().round(2).to_string())
 
     print(f"   ✅ Calculated early signals for {len(out):,} matches")
     return out
