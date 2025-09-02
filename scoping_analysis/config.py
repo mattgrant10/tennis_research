@@ -52,10 +52,10 @@ class Settings:
         random.seed(self.random_seed)
         np.random.seed(self.random_seed)
 
-        # Create dated run directory structure
+        # Create date-time stamped run directory structure for uniqueness
         base_output = self.output_dir
-        date_str = datetime.now().strftime("%Y-%m-%d")
-        self.run_dir = base_output / date_str
+        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        self.run_dir = base_output / timestamp
         self.output_dir = self.run_dir / "files"
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
