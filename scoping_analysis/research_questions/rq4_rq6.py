@@ -373,10 +373,11 @@ def analyze_rq6_detection_time(point_df: pd.DataFrame,
     y = m['blowout_occurred'].astype(int).values
     has_detection = (~m['earliest_t_star'].isna()).astype(int).values
     # Simple logistic: blowout ~ has_detection + earliest_t_star (smaller is stronger)
-    X = pd.DataFrame({
-        'has_detection': has_detection,
-        'inv_t': 1.0 / (m['earliest_t_star'].fillna(np.inf).replace(np.inf, np.nan)).fillna(0.0)
-    })
+    inv_t = np.where(m['earliest_t_star'] > 0,
+                     1.0 / m['earliest_t_star'],
+                     0.0)
+    inv_t = np.nan_to_num(inv_t, nan=0.0, posinf=0.0, neginf=0.0)
+    X = pd.DataFrame({'has_detection': has_detection, 'inv_t': inv_t})
     clf = LogisticRegression(random_state=42, max_iter=500)
     clf.fit(X, y)
     p_pred = clf.predict_proba(X)[:,1]

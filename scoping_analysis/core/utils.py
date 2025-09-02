@@ -1,5 +1,5 @@
 """
-Utilities: logging, timers, tabulate rendering with 2 significant figures, and DF helpers.
+Utilities: logging, timers, tabulate rendering with 2 decimal places, and DF helpers.
 """
 
 from __future__ import annotations
@@ -65,34 +65,33 @@ class Timer:
         dt = time.perf_counter() - self.t0
         print(f"[{_now()}] ✅  {self.label} done in {dt:,.2f}s (mem: {_mem()})")
 
-# -------- Two significant-figures display helpers ----------
-def _format_sigfig(x, sig: int = 2) -> str:
+# -------- Two-decimal-place display helpers ----------
+def _format_decimal(x, decimals: int = 2) -> str:
     if pd.isna(x):
-        return ""
+        return "NaN"
     try:
-        # Use general format (.g) for significant figures
-        return f"{float(x):.{sig}g}"
+        return f"{float(x):.{decimals}f}"
     except Exception:
         return str(x)
 
-def df_to_sigfig_str(df: pd.DataFrame, sig: int = 2) -> pd.DataFrame:
-    """Return a copy where numeric columns are formatted as strings with sig figures."""
+def df_to_decimal_str(df: pd.DataFrame, decimals: int = 2) -> pd.DataFrame:
+    """Return a copy where numeric columns are formatted as strings with fixed decimals."""
     out = df.copy()
     num_cols = out.select_dtypes(include=[np.number]).columns
     for c in num_cols:
-        out[c] = out[c].map(lambda v: _format_sigfig(v, sig))
+        out[c] = out[c].map(lambda v: _format_decimal(v, decimals))
     return out
 
 def render_tabulate(df: pd.DataFrame,
                     title: Optional[str] = None,
                     tablefmt: str = "github",
                     max_rows: int = 60,
-                    sig: int = 2,
+                    decimals: int = 2,
                     save_path: Optional[Path] = None) -> str:
     """
-    Format a DataFrame with two significant figures and render as tabulate.
+    Format a DataFrame with fixed decimal places and render via ``tabulate``.
     """
-    dfx = df_to_sigfig_str(df.head(max_rows), sig=sig)
+    dfx = df_to_decimal_str(df.head(max_rows), decimals=decimals)
     s = tabulate(dfx, headers="keys", tablefmt=tablefmt, showindex=False, numalign="right")
     if title:
         print(f"\n{title}\n{s}")
@@ -109,7 +108,7 @@ def render_head_tail(df: pd.DataFrame,
                      n: int,
                      out_path: Optional[Path] = None,
                      tablefmt: str = "github",
-                     sig: int = 2,
+                     decimals: int = 2,
                      cols_per_group: int = 5) -> list[tuple[list[str], str, str]]:
     """Render head and tail of ``df`` in column groups using :func:`render_tabulate`.
 
@@ -132,9 +131,9 @@ def render_head_tail(df: pd.DataFrame,
         head_title = f"{title} — cols {idx} head({n})"
         tail_title = f"{title} — cols {idx} tail({n})"
         head_tbl = render_tabulate(sub.head(n), head_title,
-                                   tablefmt=tablefmt, sig=sig)
+                                   tablefmt=tablefmt, decimals=decimals)
         tail_tbl = render_tabulate(sub.tail(n), tail_title,
-                                   tablefmt=tablefmt, sig=sig)
+                                   tablefmt=tablefmt, decimals=decimals)
         rendered.append((list(cols), head_tbl, tail_tbl))
 
     if out_path:

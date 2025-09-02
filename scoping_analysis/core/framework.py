@@ -147,7 +147,7 @@ class TennisAnalyticsFramework:
         return results, slam_samples
 
     def _display_grand_slams(self, point_df: pd.DataFrame, n: int = 5) -> dict:
-        """Render head & tail for each Grand Slam (2 sig figs, tabulate), also save to Markdown."""
+        """Render head & tail for each Grand Slam (2 decimal places), also save to Markdown."""
         from .utils import render_head_tail
         mapping = {
             "ausopen": "Australian Open",
@@ -163,7 +163,7 @@ class TennisAnalyticsFramework:
                 continue
             print(f"\n=== {title} ({len(df_s):,} rows) ===")
             out = self.cfg.output_dir / f"{code}_head_tail.md"
-            render_head_tail(df_s, title=title, n=n, out_path=out, tablefmt="github", sig=2)
+            render_head_tail(df_s, title=title, n=n, out_path=out, tablefmt="github", decimals=2)
             results[code] = {"head": df_s.head(n), "tail": df_s.tail(n)}
         return results
 
