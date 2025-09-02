@@ -176,6 +176,15 @@ def preprocess_point_level(raw: pd.DataFrame) -> pd.DataFrame:
         if opt not in df.columns:
             df[opt] = pd.NA
 
+    # Ensure match_id exists; derive from year+tournament if missing
+    if df['match_id'].isna().any():
+        if {'year', 'tournament'}.issubset(df.columns):
+            df['match_id'] = df['match_id'].fillna(
+                df['year'].astype(str) + "-" + df['tournament'].astype(str)
+            )
+        else:
+            raise KeyError("match_id missing and cannot be constructed from year and tournament")
+
     # Drop obvious non-point markers if present
     if 'PointWinner' in df.columns:
         df = df[~df['PointWinner'].isin(['0X','0Y'])]

@@ -11,7 +11,13 @@ from typing import Optional
 
 import numpy as np
 import pandas as pd
-from tabulate import tabulate
+try:
+    from tabulate import tabulate
+except Exception:  # pragma: no cover - fallback if tabulate isn't installed
+    def tabulate(data, headers="keys", tablefmt="github", showindex=False, numalign="right"):
+        if hasattr(data, "to_string"):
+            return data.to_string(index=showindex)
+        return str(data)
 
 # -------- Logging ----------
 def setup_logging(log_file: str, level=logging.INFO):
@@ -103,13 +109,41 @@ def render_head_tail(df: pd.DataFrame,
                      n: int,
                      out_path: Optional[Path] = None,
                      tablefmt: str = "github",
-                     sig: int = 2):
+                     sig: int = 2,
+                     cols_per_group: int = 5) -> list[tuple[list[str], str, str]]:
+    """Render head and tail of ``df`` in column groups using :func:`render_tabulate`.
+
+    Wide tables become difficult to read when rendered in a single block.  This helper
+    splits the DataFrame into groups of at most ``cols_per_group`` columns and renders
+    the head and tail for each group separately.  Optionally writes the output to a
+    Markdown file.
+
+    Returns
+    -------
+    list of tuple
+        Each element contains ``(columns, head_table, tail_table)`` for a column group.
     """
-    Render head and tail of df with tabulate (2 sig figs), optionally save to Markdown.
-    """
-    head_tbl = render_tabulate(df.head(n), f"{title} — head({n})", tablefmt=tablefmt, sig=sig)
-    tail_tbl = render_tabulate(df.tail(n), f"{title} — tail({n})", tablefmt=tablefmt, sig=sig)
+
+    col_groups = [df.columns[i:i + cols_per_group]
+                  for i in range(0, len(df.columns), cols_per_group)]
+    rendered: list[tuple[list[str], str, str]] = []
+    for idx, cols in enumerate(col_groups, start=1):
+        sub = df[list(cols)]
+        head_title = f"{title} — cols {idx} head({n})"
+        tail_title = f"{title} — cols {idx} tail({n})"
+        head_tbl = render_tabulate(sub.head(n), head_title,
+                                   tablefmt=tablefmt, sig=sig)
+        tail_tbl = render_tabulate(sub.tail(n), tail_title,
+                                   tablefmt=tablefmt, sig=sig)
+        rendered.append((list(cols), head_tbl, tail_tbl))
+
     if out_path:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         with open(out_path, "w") as f:
-            f.write(f"# {title}\n\n## Head({n})\n\n{head_tbl}\n\n## Tail({n})\n\n{tail_tbl}\n")
+            f.write(f"# {title}\n\n")
+            for i, (cols, head_tbl, tail_tbl) in enumerate(rendered, start=1):
+                col_str = ", ".join(cols)
+                f.write(f"## Columns {i}: {col_str} — Head({n})\n\n{head_tbl}\n\n")
+                f.write(f"## Columns {i}: {col_str} — Tail({n})\n\n{tail_tbl}\n\n")
+
+    return rendered

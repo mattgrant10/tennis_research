@@ -43,9 +43,24 @@ def analyze_rq4_micro_momentum(point_df: pd.DataFrame,
 
     log_message("Starting RQ4: micro-momentum super-additivity", "info")
 
+    df = point_df.copy()
+    if 'match_id' not in df.columns:
+        df['match_id'] = pd.NA
+    if df['match_id'].isna().any():
+        if {'year', 'tournament'}.issubset(df.columns):
+            df['match_id'] = df['match_id'].fillna(
+                df['year'].astype(str) + "-" + df['tournament'].astype(str)
+            )
+        else:
+            raise KeyError("match_id missing and cannot be constructed from year and tournament")
+
+    # ``add_streak_features`` drops grouping columns; preserve and restore them
+    id_cols = df[['match_id', 'SetNo']].copy()
+
     # Prepare features
     with Timer("Engineer streak features"):
-        df = add_streak_features(point_df)
+        df = add_streak_features(df)
+        df[['match_id', 'SetNo']] = id_cols
         df = df.dropna(subset=['p1_wins_point','server_is_p1','point_in_set'])
         # Define next-point outcome y_t (same index)
         y = df['p1_wins_point'].astype(int).values
