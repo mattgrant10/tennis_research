@@ -2,7 +2,7 @@ import io
 import pandas as pd
 from contextlib import redirect_stdout
 
-from scoping_analysis.core.utils import render_head_tail, render_tabulate
+from scoping_analysis.core.utils import render_head_tail, render_tabulate, consolidate_outputs_to_pdf
 
 def test_render_head_tail_groups_columns():
     df = pd.DataFrame({chr(65+i): range(4) for i in range(8)})
@@ -22,3 +22,19 @@ def test_render_tabulate_formats_decimals_and_nan():
     assert '1.00' in out
     assert '2.35' in out
     assert 'NaN' in out
+
+
+def test_consolidate_outputs_to_pdf(tmp_path):
+    # create text file
+    text_file = tmp_path / 'a.txt'
+    text_file.write_text('hello world')
+    # create simple image
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots()
+    ax.plot([0, 1], [0, 1])
+    img_path = tmp_path / 'b.png'
+    fig.savefig(img_path)
+    plt.close(fig)
+    pdf_path = tmp_path / 'out.pdf'
+    consolidate_outputs_to_pdf(tmp_path, pdf_path)
+    assert pdf_path.exists() and pdf_path.stat().st_size > 0

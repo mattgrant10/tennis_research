@@ -9,6 +9,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
+import matplotlib.pyplot as plt
+from matplotlib.backends.backend_pdf import PdfPages
+
 import numpy as np
 import pandas as pd
 try:
@@ -146,3 +149,32 @@ def render_head_tail(df: pd.DataFrame,
                 f.write(f"## Columns {i}: {col_str} — Tail({n})\n\n{tail_tbl}\n\n")
 
     return rendered
+
+
+def consolidate_outputs_to_pdf(source_dir: Path, pdf_path: Path) -> None:
+    """Combine all files in ``source_dir`` into a single multi-page PDF.
+
+    Text files are rendered on their own page using a monospaced font while
+    image files are inserted as full-page figures. Existing PDFs are ignored to
+    avoid recursion.
+    """
+
+    pdf_path.parent.mkdir(parents=True, exist_ok=True)
+    files = sorted(p for p in source_dir.rglob('*') if p.is_file())
+    with PdfPages(pdf_path) as pdf:
+        for p in files:
+            suffix = p.suffix.lower()
+            if suffix == '.pdf':
+                continue
+            if suffix in {'.png', '.jpg', '.jpeg'}:
+                img = plt.imread(p)
+                fig, ax = plt.subplots()
+                ax.imshow(img)
+                ax.axis('off')
+            else:
+                text = p.read_text(encoding='utf-8', errors='ignore')
+                fig, ax = plt.subplots(figsize=(8.27, 11.69))  # A4 portrait
+                ax.axis('off')
+                ax.text(0.01, 0.99, text, ha='left', va='top', fontsize=8, family='monospace')
+            pdf.savefig(fig)
+            plt.close(fig)

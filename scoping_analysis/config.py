@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 import os
 import random
+from datetime import datetime
 import numpy as np
 
 @dataclass
@@ -22,6 +23,7 @@ class Settings:
     # --- Data and output locations ---
     base_dir: Path | None = None      # If None, must be provided via CLI
     output_dir: Path = Path(__file__).resolve().parent / "output"
+    run_dir: Path | None = None       # Date-stamped run directory
 
     # --- Temporal splits ---
     test_years: tuple[int, ...] = (2023, 2024)
@@ -50,7 +52,11 @@ class Settings:
         random.seed(self.random_seed)
         np.random.seed(self.random_seed)
 
-        # Create output directory if needed
+        # Create dated run directory structure
+        base_output = self.output_dir
+        date_str = datetime.now().strftime("%Y-%m-%d")
+        self.run_dir = base_output / date_str
+        self.output_dir = self.run_dir / "files"
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
         # Optional: allow environment override for BASE_DIR

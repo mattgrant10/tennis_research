@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import pandas as pd
 
-from .utils import setup_logging, log_message, Timer
+from .utils import setup_logging, log_message, Timer, consolidate_outputs_to_pdf
 from .data_handler import discover_point_files, load_tennis_data, preprocess_point_level, compute_match_statistics
 from ..research_questions.rq1_rq3 import analyze_rq1, analyze_rq2, analyze_rq3
 from ..research_questions.rq4_rq6 import analyze_rq4_micro_momentum, analyze_rq5_player_heterogeneity, analyze_rq6_detection_time
@@ -142,7 +142,10 @@ class TennisAnalyticsFramework:
         self._export_master_summary(point_df, match_stats, results)
 
         print("\nANALYSIS COMPLETE!")
-        print("Reports and figures written to:", self.cfg.output_dir)
+        pdf_path = self.cfg.run_dir / "analysis_outputs.pdf"
+        consolidate_outputs_to_pdf(self.cfg.output_dir, pdf_path)
+        print("Reports and figures written to:", self.cfg.run_dir)
+        print("Consolidated PDF:", pdf_path)
         # Return slam_samples as well (head/tail DF per Slam)
         return results, slam_samples
 
