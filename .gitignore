@@ -13,3 +13,13 @@ build/
 scoping_analysis/output/
 .DS_Store
 Thumbs.db
+
+.pytest_cache/
+.ruff_cache/
+.venv/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.ipynb_checkpoints/
